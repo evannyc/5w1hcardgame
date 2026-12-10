@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5W1H 造句大冒險</title>
+  <style>
+    :root {
+      --bg-cream: #FFFDF7;
+      --ink-brown: #4A3222;
+      --who-bg: #FFF3B0;
+      --what-bg: #FFD6D6;
+      --how-bg: #D6ECFF;
+      --where-bg: #D7F5E3;
+      --when-bg: #E8DCFF;
+      --egg-bg: #FFF6E5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--ink-brown);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.7rem;
+      letter-spacing: 0.5px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: 2.5px solid var(--ink-brown);
+      border-radius: 14px;
+      padding: 9px 15px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink-brown);
+      background-color: #FFF9E6;
+      box-shadow: 0 3px 0 var(--ink-brown);
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink-brown);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(192px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    /* 調整卡牌整體比例，讓 2:3 完整插畫搭配上下標籤欄不被外框裁切 */
+    .card-slot {
+      perspective: 1000px;
+      aspect-ratio: 2 / 3.55;
+      position: relative;
+      transition: opacity 0.25s ease, filter 0.25s ease, transform 0.25s ease;
+    }
+
+    /* 被孩子排除的卡牌呈現半透明灰階，保留在原位方便隨時復原 */
+    .card-slot.excluded {
+      opacity: 0.45;
+      filter: grayscale(0.85);
+      transform: scale(0.97);
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .card-slot.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border: 3px solid var(--ink-brown);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 5px 0 var(--ink-brown);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-back {
+      background-color: #FFF7D6;
+    }
+
+    .card-back img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-back-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.85rem;
+      font-weight: 900;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      background-color: #FFFDF7;
+    }
+
+    .card-front[data-cat="WHO"] { background-color: var(--who-bg); }
+    .card-front[data-cat="WHAT"] { background-color: var(--what-bg); }
+    .card-front[data-cat="HOW"] { background-color: var(--how-bg); }
+    .card-front[data-cat="WHERE"] { background-color: var(--where-bg); }
+    .card-front[data-cat="WHEN"] { background-color: var(--when-bg); }
+
+    .card-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 7px;
+      background: rgba(255, 255, 255, 0.88);
+      border-bottom: 2px solid var(--ink-brown);
+      z-index: 2;
+      flex-shrink: 0;
+    }
+
+    .cat-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink-brown);
+      background: #FFF;
+      flex-shrink: 0;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-speak-btn,
+    .mini-exclude-btn {
+      padding: 2px 6px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+      border-width: 2px;
+      box-shadow: 0 2px 0 var(--ink-brown);
+      background: #FFFDF5;
+      white-space: nowrap;
+    }
+
+    .mini-exclude-btn.is-excluded {
+      background: #FFE2E2;
+      border-style: dashed;
+    }
+
+    /* 插畫區採用 contain 完整顯示，確保插畫週邊細節不被外框卡住 */
+    .card-art {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      padding: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      display: block;
+    }
+
+    /* 精簡為純英文內容，不顯示中文對照 */
+    .card-caption {
+      padding: 9px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border-top: 2px solid var(--ink-brown);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .card-en {
+      font-size: 0.95rem;
+      font-weight: 800;
+      line-height: 1.28;
+    }
+
+    .card-slot.excluded .card-en {
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .sentence-panel {
+      background: #FFF9EB;
+      border: 3px solid var(--ink-brown);
+      border-radius: 20px;
+      padding: 18px 22px;
+      box-shadow: 0 5px 0 var(--ink-brown);
+      position: relative;
+    }
+
+    .sentence-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sentence-en {
+      font-size: 1.38rem;
+      font-weight: 800;
+      line-height: 1.4;
+      flex: 1 1 320px;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      color: rgba(74, 50, 34, 0.45);
+      letter-spacing: 1px;
+      padding: 0 2px;
+    }
+
+    .sentence-inline-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .speak-sentence-btn {
+      background-color: #FFE066;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+    }
+
+    .why-teaser-btn {
+      opacity: 0.55;
+      background-color: #EFE8D8;
+      border-style: dashed;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      box-shadow: 0 2px 0 rgba(74, 50, 34, 0.55);
+    }
+
+    .why-teaser-btn:hover {
+      opacity: 0.78;
+    }
+
+    .toast-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .why-toast,
+    .egg-hint-toast {
+      margin-top: 10px;
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 12px;
+      background: #FFF3B0;
+      border: 2px solid var(--ink-brown);
+      font-size: 0.9rem;
+      font-weight: 700;
+      animation: popIn 0.2s ease;
+    }
+
+    .egg-hint-toast {
+      background: #FFE5B4;
+    }
+
+    .why-toast[hidden],
+    .egg-hint-toast[hidden] {
+      display: none;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .egg-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--egg-bg);
+      border: 2.5px dashed var(--ink-brown);
+      display: none;
+    }
+
+    .egg-box.show {
+      display: block;
+    }
+
+    .egg-box img {
+      max-width: 240px;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: contain;
+      background: #FFF;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink-brown);
+      margin-top: 10px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>5W1H 造句大冒險</h1>
+      <div class="controls">
+        <button id="drawBtn" type="button">🔄重新洗牌</button>
+        <button id="flipAllBtn" type="button">全部翻面</button>
+      </div>
+    </header>
+
+    <div id="cardsGrid" class="cards-grid"></div>
+
+    <section class="sentence-panel">
+      <div class="sentence-row">
+        <div id="sentenceEn" class="sentence-en">翻開卡牌來看看今天會組出什麼爆笑句子吧！</div>
+        <div class="sentence-inline-actions">
+          <button id="speakSentenceBtn" class="speak-sentence-btn" type="button">🔊 全句朗讀</button>
+          <button id="whyTeaserBtn" class="why-teaser-btn" type="button" title="敬請期待">🔒 WHY?</button>
+        </div>
+      </div>
+
+      <div class="toast-row">
+        <div id="eggHintToast" class="egg-hint-toast" hidden>💡 等等！這次有彩蛋唷！全部保留看看吧！</div>
+        <div id="whyToast" class="why-toast" hidden>✨ 搞笑原因正在研發中，敬請期待！</div>
+      </div>
+
+      <div id="eggBox" class="egg-box">
+        <div id="eggTitle" style="font-weight: 800; font-size: 1.1rem;"></div>
+        <div id="eggDesc" style="margin-top: 4px;"></div>
+        <img id="eggImg" alt="彩蛋專屬圖" />
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CARDS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSujlTpzTj7jdvjzLZXAALJrlPBJxtRYtfQK1393k9HRn-Ib0l4gxDTvQ6GThN99_5S0cByh1zcwvqc/pub?gid=101&single=true&output=csv";
+    const EGGS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSujlTpzTj7jdvjzLZXAALJrlPBJxtRYtfQK1393k9HRn-Ib0l4gxDTvQ6GThN99_5S0cByh1zcwvqc/pub?gid=806628685&single=true&output=csv";
+
+    const GITHUB_ASSET_BASE = "https://raw.githubusercontent.com/evannyc/gameassets/main/";
+    const CATEGORIES = ["WHO", "WHAT", "HOW", "WHERE", "WHEN"];
+
+    // 5 張卡背皆已上傳 GitHub
+    const CARD_BACK_IMAGES = {
+      WHO: `${GITHUB_ASSET_BASE}back_who.jpg`,
+      WHAT: `${GITHUB_ASSET_BASE}back_what.jpg`,
+      HOW: `${GITHUB_ASSET_BASE}back_how.jpg`,
+      WHERE: `${GITHUB_ASSET_BASE}back_where.jpg`,
+      WHEN: `${GITHUB_ASSET_BASE}back_when.jpg`
+    };
+
+    const CATEGORY_BACK_COLORS = {
+      WHO: "#FFF3B0",
+      WHAT: "#FFD6D6",
+      HOW: "#D6ECFF",
+      WHERE: "#D7F5E3",
+      WHEN: "#E8DCFF"
+    };
+
+    // 完整 76 張內建備援卡牌
+    const FALLBACK_CARDS = [
+      { id: "WHO-01", category: "WHO", en: "A sleepy pilot", img: `${GITHUB_ASSET_BASE}who_01.jpg` },
+      { id: "WHO-02", category: "WHO", en: "A funny astronomer", img: `${GITHUB_ASSET_BASE}who_02.jpg` },
+      { id: "WHO-03", category: "WHO", en: "A busy baseball player", img: `${GITHUB_ASSET_BASE}who_03.jpg` },
+      { id: "WHO-04", category: "WHO", en: "A kind veterinarian", img: `${GITHUB_ASSET_BASE}who_04.jpg` },
+      { id: "WHO-05", category: "WHO", en: "A strong mechanic", img: `${GITHUB_ASSET_BASE}who_05.jpg` },
+      { id: "WHO-06", category: "WHO", en: "A happy salesclerk", img: `${GITHUB_ASSET_BASE}who_06.jpg` },
+      { id: "WHO-07", category: "WHO", en: "A tired factory worker", img: `${GITHUB_ASSET_BASE}who_07.jpg` },
+      { id: "WHO-08", category: "WHO", en: "A cool photographer", img: `${GITHUB_ASSET_BASE}who_08.jpg` },
+      { id: "WHO-09", category: "WHO", en: "A hungry zookeeper", img: `${GITHUB_ASSET_BASE}who_09.jpg` },
+      { id: "WHO-10", category: "WHO", en: "A giant crab", img: `${GITHUB_ASSET_BASE}who_10.jpg` },
+      { id: "WHO-11", category: "WHO", en: "A dancing crocodile", img: `${GITHUB_ASSET_BASE}who_11.jpg` },
+      { id: "WHO-12", category: "WHO", en: "A green frog", img: `${GITHUB_ASSET_BASE}who_12.jpg` },
+
+      { id: "WHAT-01", category: "WHAT", en: "cuts a striped blouse with scissors", img: `${GITHUB_ASSET_BASE}what_01.jpg` },
+      { id: "WHAT-02", category: "WHAT", en: "ties a ribbon on a pink skirt", img: `${GITHUB_ASSET_BASE}what_02.jpg` },
+      { id: "WHAT-03", category: "WHAT", en: "plays with string and magnets", img: `${GITHUB_ASSET_BASE}what_03.jpg` },
+      { id: "WHAT-04", category: "WHAT", en: "counts with ten calculators", img: `${GITHUB_ASSET_BASE}what_04.jpg` },
+      { id: "WHAT-05", category: "WHAT", en: "plays with rubber bands", img: `${GITHUB_ASSET_BASE}what_05.jpg` },
+      { id: "WHAT-06", category: "WHAT", en: "paints a dress with paint brushes", img: `${GITHUB_ASSET_BASE}what_06.jpg` },
+      { id: "WHAT-07", category: "WHAT", en: "uses four staplers", img: `${GITHUB_ASSET_BASE}what_07.jpg` },
+      { id: "WHAT-08", category: "WHAT", en: "wears a shirt, pants, and shorts", img: `${GITHUB_ASSET_BASE}what_08.jpg` },
+      { id: "WHAT-09", category: "WHAT", en: "wears one shoe and one boot", img: `${GITHUB_ASSET_BASE}what_09.jpg` },
+      { id: "WHAT-10", category: "WHAT", en: "helps animals and takes pictures", img: `${GITHUB_ASSET_BASE}what_10.jpg` },
+      { id: "WHAT-11", category: "WHAT", en: "plays outside in pajamas", img: `${GITHUB_ASSET_BASE}what_11.jpg` },
+      { id: "WHAT-12", category: "WHAT", en: "takes a nap on a desk", img: `${GITHUB_ASSET_BASE}what_12.jpg` },
+      { id: "WHAT-13", category: "WHAT", en: "plays video games", img: `${GITHUB_ASSET_BASE}what_13.jpg` },
+      { id: "WHAT-14", category: "WHAT", en: "practices the piano", img: `${GITHUB_ASSET_BASE}what_14.jpg` },
+      { id: "WHAT-15", category: "WHAT", en: "plays tennis", img: `${GITHUB_ASSET_BASE}what_15.jpg` },
+      { id: "WHAT-16", category: "WHAT", en: "reads e-mail", img: `${GITHUB_ASSET_BASE}what_16.jpg` },
+      { id: "WHAT-17", category: "WHAT", en: "does gymnastics", img: `${GITHUB_ASSET_BASE}what_17.jpg` },
+      { id: "WHAT-18", category: "WHAT", en: "practices karate", img: `${GITHUB_ASSET_BASE}what_18.jpg` },
+
+      { id: "HOW-01", category: "HOW", en: "by car", img: `${GITHUB_ASSET_BASE}how_01.jpg` },
+      { id: "HOW-02", category: "HOW", en: "by bike", img: `${GITHUB_ASSET_BASE}how_02.jpg` },
+      { id: "HOW-03", category: "HOW", en: "on foot", img: `${GITHUB_ASSET_BASE}how_03.jpg` },
+      { id: "HOW-04", category: "HOW", en: "by bus", img: `${GITHUB_ASSET_BASE}how_04.jpg` },
+      { id: "HOW-05", category: "HOW", en: "by taxi", img: `${GITHUB_ASSET_BASE}how_05.jpg` },
+      { id: "HOW-06", category: "HOW", en: "by train", img: `${GITHUB_ASSET_BASE}how_06.jpg` },
+      { id: "HOW-07", category: "HOW", en: "always", img: `${GITHUB_ASSET_BASE}how_07.jpg` },
+      { id: "HOW-08", category: "HOW", en: "usually", img: `${GITHUB_ASSET_BASE}how_08.jpg` },
+      { id: "HOW-09", category: "HOW", en: "sometimes", img: `${GITHUB_ASSET_BASE}how_09.jpg` },
+      { id: "HOW-10", category: "HOW", en: "never", img: `${GITHUB_ASSET_BASE}how_10.jpg` },
+
+      { id: "WHERE-01", category: "WHERE", en: "in the gym", img: `${GITHUB_ASSET_BASE}where_01.jpg` },
+      { id: "WHERE-02", category: "WHERE", en: "in the office", img: `${GITHUB_ASSET_BASE}where_02.jpg` },
+      { id: "WHERE-03", category: "WHERE", en: "next to the clinic", img: `${GITHUB_ASSET_BASE}where_03.jpg` },
+      { id: "WHERE-04", category: "WHERE", en: "across from the repair shop", img: `${GITHUB_ASSET_BASE}where_04.jpg` },
+      { id: "WHERE-05", category: "WHERE", en: "between a factory and a store", img: `${GITHUB_ASSET_BASE}where_05.jpg` },
+      { id: "WHERE-06", category: "WHERE", en: "in the bakery", img: `${GITHUB_ASSET_BASE}where_06.jpg` },
+      { id: "WHERE-07", category: "WHERE", en: "in art class", img: `${GITHUB_ASSET_BASE}where_07.jpg` },
+      { id: "WHERE-08", category: "WHERE", en: "in computer class", img: `${GITHUB_ASSET_BASE}where_08.jpg` },
+      { id: "WHERE-09", category: "WHERE", en: "at the beach", img: `${GITHUB_ASSET_BASE}where_09.jpg` },
+      { id: "WHERE-10", category: "WHERE", en: "at the restaurant", img: `${GITHUB_ASSET_BASE}where_10.jpg` },
+      { id: "WHERE-11", category: "WHERE", en: "at the movie theater", img: `${GITHUB_ASSET_BASE}where_11.jpg` },
+      { id: "WHERE-12", category: "WHERE", en: "at the amusement park", img: `${GITHUB_ASSET_BASE}where_12.jpg` },
+      { id: "WHERE-13", category: "WHERE", en: "at the circus", img: `${GITHUB_ASSET_BASE}where_13.jpg` },
+      { id: "WHERE-14", category: "WHERE", en: "at the hospital", img: `${GITHUB_ASSET_BASE}where_14.jpg` },
+      { id: "WHERE-15", category: "WHERE", en: "at the library", img: `${GITHUB_ASSET_BASE}where_15.jpg` },
+      { id: "WHERE-16", category: "WHERE", en: "in the garage", img: `${GITHUB_ASSET_BASE}where_16.jpg` },
+      { id: "WHERE-17", category: "WHERE", en: "at the zoo", img: `${GITHUB_ASSET_BASE}where_17.jpg` },
+      { id: "WHERE-18", category: "WHERE", en: "in the kitchen", img: `${GITHUB_ASSET_BASE}where_18.jpg` },
+
+      { id: "WHEN-01", category: "WHEN", en: "on Sunday", img: `${GITHUB_ASSET_BASE}when_01.jpg` },
+      { id: "WHEN-02", category: "WHEN", en: "on Monday", img: `${GITHUB_ASSET_BASE}when_02.jpg` },
+      { id: "WHEN-03", category: "WHEN", en: "on Tuesday", img: `${GITHUB_ASSET_BASE}when_03.jpg` },
+      { id: "WHEN-04", category: "WHEN", en: "on Wednesday", img: `${GITHUB_ASSET_BASE}when_04.jpg` },
+      { id: "WHEN-05", category: "WHEN", en: "on Thursday", img: `${GITHUB_ASSET_BASE}when_05.jpg` },
+      { id: "WHEN-06", category: "WHEN", en: "on Friday", img: `${GITHUB_ASSET_BASE}when_06.jpg` },
+      { id: "WHEN-07", category: "WHEN", en: "on Saturday", img: `${GITHUB_ASSET_BASE}when_07.jpg` },
+      { id: "WHEN-08", category: "WHEN", en: "on the weekend", img: `${GITHUB_ASSET_BASE}when_08.jpg` },
+      { id: "WHEN-09", category: "WHEN", en: "when he/she is free", img: `${GITHUB_ASSET_BASE}when_09.jpg` },
+      { id: "WHEN-10", category: "WHEN", en: "at a quarter after three", img: `${GITHUB_ASSET_BASE}when_10.jpg` },
+      { id: "WHEN-11", category: "WHEN", en: "at a quarter to four", img: `${GITHUB_ASSET_BASE}when_11.jpg` },
+      { id: "WHEN-12", category: "WHEN", en: "at half past two", img: `${GITHUB_ASSET_BASE}when_12.jpg` },
+      { id: "WHEN-13", category: "WHEN", en: "after school", img: `${GITHUB_ASSET_BASE}when_13.jpg` },
+      { id: "WHEN-14", category: "WHEN", en: "on a scary night", img: `${GITHUB_ASSET_BASE}when_14.jpg` },
+      { id: "WHEN-15", category: "WHEN", en: "on a rainy and stormy day", img: `${GITHUB_ASSET_BASE}when_15.jpg` },
+      { id: "WHEN-16", category: "WHEN", en: "on a cloudy and breezy day", img: `${GITHUB_ASSET_BASE}when_16.jpg` },
+      { id: "WHEN-17", category: "WHEN", en: "on a snowy and chilly day", img: `${GITHUB_ASSET_BASE}when_17.jpg` },
+      { id: "WHEN-18", category: "WHEN", en: "on a foggy day", img: `${GITHUB_ASSET_BASE}when_18.jpg` }
+    ];
+
+    const FALLBACK_EGGS = [];
+    const FREQUENCY_ADVERBS = ["always", "usually", "sometimes", "never"];
+
+    let cardsByCategory = { WHO: [], WHAT: [], HOW: [], WHERE: [], WHEN: [] };
+    let eggsList = [];
+    let currentHand = {};
+    let flippedState = { WHO: false, WHAT: false, HOW: false, WHERE: false, WHEN: false };
+    let excludedState = { WHO: false, WHAT: false, HOW: false, WHERE: false, WHEN: false };
+    let whyToastTimer = null;
+
+    // 語音朗讀引擎（針對兒童聽辨最佳化，並避免連續點擊重疊）
+    function speakText(text, { lang = "en-US", rate = 0.92, pitch = 1.08 } = {}) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = rate;
+      utterance.pitch = pitch;
+
+      const voices = window.speechSynthesis.getVoices();
+      const preferredVoice =
+        voices.find(v => v.lang.startsWith("en") && /natural|google|samantha|aria|jenny/i.test(v.name)) ||
+        voices.find(v => v.lang.startsWith("en"));
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // 翻牌瞬間唸出 5W1H 分類名稱
+    function speakCategoryName(category) {
+      const spokenMap = {
+        WHO: "Who",
+        WHAT: "What",
+        HOW: "How",
+        WHERE: "Where",
+        WHEN: "When"
+      };
+      speakText(spokenMap[category] || category, { lang: "en-US", rate: 0.88, pitch: 1.1 });
+    }
+
+    function parseCSV(csvText) {
+      const lines = csvText.trim().split(/\r?\n/);
+      if (lines.length < 2) return [];
+      const headers = lines[0].replace(/^\uFEFF/, "").split(",").map(h => h.trim());
+      return lines.slice(1).filter(Boolean).map(line => {
+        const cols = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === "," && !inQuotes) {
+            cols.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        cols.push(cur.trim());
+        const row = {};
+        headers.forEach((h, idx) => { row[h] = cols[idx] ?? ""; });
+        return row;
+      });
+    }
+
+    async function loadDatabase() {
+      let allCards = [...FALLBACK_CARDS];
+
+      if (CARDS_CSV_URL) {
+        try {
+          const sep = CARDS_CSV_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${CARDS_CSV_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const text = await res.text();
+            if (!/^\s*<!doctype html|<html/i.test(text)) {
+              const parsed = parseCSV(text);
+              const valid = parsed.map(r => ({
+                id: (r["編號"] || "").trim(),
+                category: (r["分類"] || "").toUpperCase().trim(),
+                en: (r["卡牌英文內容"] || "").trim(),
+                img: (r["GitHub圖片網址"] || "").trim() || `${GITHUB_ASSET_BASE}${(r["圖片檔名"] || "").trim()}`
+              })).filter(c => CATEGORIES.includes(c.category) && c.en);
+
+              if (valid.length > 0) {
+                allCards = valid;
+              }
+            }
+          }
+        } catch (err) {
+          console.warn("讀取卡牌 CSV 失敗，使用內建 76 張完整牌庫：", err);
+        }
+      }
+
+      if (EGGS_CSV_URL) {
+        try {
+          const sep = EGGS_CSV_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${EGGS_CSV_URL}${sep}_t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const text = await res.text();
+            if (!/^\s*<!doctype html|<html/i.test(text)) {
+              const parsed = parseCSV(text);
+              eggsList = parsed.map(r => ({
+                id: (r["彩蛋編號"] || "").trim(),
+                WHO: (r["WHO"] || "").trim(),
+                WHAT: (r["WHAT"] || "").trim(),
+                HOW: (r["HOW"] || "").trim(),
+                WHERE: (r["WHERE"] || "").trim(),
+                WHEN: (r["WHEN"] || "").trim(),
+                sentence: (r["組合英文句子"] || "").trim(),
+                highlight: (r["搞笑亮點說明"] || "").trim(),
+                img: (r["GitHub圖片網址"] || "").trim() || `${GITHUB_ASSET_BASE}${(r["圖片檔名"] || "").trim()}`
+              })).filter(e => e.WHO && e.WHAT && e.HOW && e.WHERE && e.WHEN);
+            }
+          }
+        } catch (err) {
+          console.warn("讀取彩蛋 CSV 失敗：", err);
+        }
+      } else {
+        eggsList = [...FALLBACK_EGGS];
+      }
+
+      cardsByCategory = { WHO: [], WHAT: [], HOW: [], WHERE: [], WHEN: [] };
+      allCards.forEach(card => {
+        if (cardsByCategory[card.category]) {
+          cardsByCategory[card.category].push(card);
+        }
+      });
+    }
+
+    // Fisher-Yates 洗牌並隨機抽取（避免連續兩次抽到同一張牌）
+    function shuffleAndPick(list, previousId = null) {
+      if (!list || list.length === 0) return null;
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      if (copy.length > 1 && previousId && copy[0].id === previousId) {
+        return copy[1];
+      }
+      return copy[0];
+    }
+
+    function drawHand() {
+      CATEGORIES.forEach(cat => {
+        const prevId = currentHand[cat]?.id || null;
+        currentHand[cat] = shuffleAndPick(cardsByCategory[cat], prevId);
+        flippedState[cat] = false;
+        excludedState[cat] = false;
+      });
+      renderCards();
+      updateSentenceAndEgg();
+    }
+
+    // 點擊卡牌翻面：從背面翻至正面時唸出分類名（WHO / WHAT / HOW / WHERE / WHEN）
+    function flipCard(cat) {
+      const wasFlipped = flippedState[cat];
+      const nextState = !wasFlipped;
+      flippedState[cat] = nextState;
+
+      const slotEl = document.querySelector(`.card-slot[data-cat="${cat}"]`);
+      if (slotEl) {
+        slotEl.classList.toggle("flipped", nextState);
+      }
+
+      if (!wasFlipped && nextState) {
+        speakCategoryName(cat);
+      }
+
+      updateSentenceAndEgg();
+    }
+
+    // 切換排除／復原卡牌
+    function toggleExcludeCard(cat) {
+      excludedState[cat] = !excludedState[cat];
+      const isExcluded = excludedState[cat];
+
+      const slotEl = document.querySelector(`.card-slot[data-cat="${cat}"]`);
+      if (slotEl) {
+        slotEl.classList.toggle("excluded", isExcluded);
+        const excludeBtn = slotEl.querySelector(".mini-exclude-btn");
+        if (excludeBtn) {
+          excludeBtn.classList.toggle("is-excluded", isExcluded);
+          excludeBtn.textContent = isExcluded ? "↩️ 復原" : "👁️ 排除";
+          excludeBtn.title = isExcluded ? "將此卡牌重新納入句子" : "從句子中排除此不合理卡牌";
+        }
+      }
+
+      updateSentenceAndEgg();
+    }
+
+    // 全部翻面按鈕：若有任何一張未翻開則全部翻開並唸出五個疑問詞；若已全開則全部蓋回
+    function flipAllCards() {
+      const anyUnflipped = CATEGORIES.some(cat => !flippedState[cat]);
+      CATEGORIES.forEach(cat => {
+        flippedState[cat] = anyUnflipped;
+        const slotEl = document.querySelector(`.card-slot[data-cat="${cat}"]`);
+        if (slotEl) {
+          slotEl.classList.toggle("flipped", anyUnflipped);
+        }
+      });
+
+      if (anyUnflipped) {
+        speakText("Who, What, How, Where, When", { lang: "en-US", rate: 0.9, pitch: 1.08 });
+      }
+
+      updateSentenceAndEgg();
+    }
+
+    function buildSentence({ forSpeech = false } = {}) {
+      const BLANK = "______";
+
+      // 若該卡牌已被排除則傳回空字串（不佔位）；若未排除且未翻開則傳回底線佔位符
+      const getSlotText = (cat) => {
+        if (excludedState[cat]) return "";
+        return flippedState[cat] ? (currentHand[cat]?.en || "") : BLANK;
+      };
+
+      const whoText = getSlotText("WHO");
+      const whatText = getSlotText("WHAT");
+      const whereText = getSlotText("WHERE");
+      const whenText = getSlotText("WHEN");
+
+      const rawHow = currentHand.HOW?.en || "";
+      const howLower = rawHow.toLowerCase().trim();
+      const isFreqAdverb = FREQUENCY_ADVERBS.includes(howLower);
+      const howText = excludedState.HOW ? "" : (flippedState.HOW ? rawHow : BLANK);
+
+      // 組合動作與修飾語（自動處理被排除的空字串）
+      let actionPart = "";
+      if (isFreqAdverb) {
+        const freqDisplay = excludedState.HOW ? "" : (flippedState.HOW ? howLower : BLANK);
+        actionPart = [freqDisplay, whatText].filter(Boolean).join(" ");
+      } else {
+        actionPart = [whatText, howText].filter(Boolean).join(" ");
+      }
+
+      const parts = [whoText, actionPart, whereText, whenText].filter(Boolean);
+      let sentence = parts.join(" ").replace(/\s+/g, " ").trim();
+
+      if (!sentence) {
+        return "";
+      }
+
+      if (!/[.!?]$/.test(sentence)) {
+        sentence += ".";
+      }
+
+      // 若第一個字是已翻開的英文字母（非底線），自動首字母大寫
+      if (!sentence.startsWith("_")) {
+        sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+      }
+
+      if (forSpeech) {
+        return sentence.replace(/_{2,}/g, "...").replace(/\s+/g, " ").trim();
+      }
+
+      return sentence;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function updateSentenceAndEgg() {
+      const anyFlipped = CATEGORIES.some(cat => flippedState[cat]);
+      const allExcluded = CATEGORIES.every(cat => excludedState[cat]);
+      const sentenceEnEl = document.getElementById("sentenceEn");
+
+      if (!anyFlipped) {
+        sentenceEnEl.textContent = "翻開卡牌來看看今天會組出什麼爆笑句子吧！";
+      } else if (allExcluded) {
+        sentenceEnEl.textContent = "全部卡牌都被排除囉！點「↩️ 復原」保留有意義的句子吧！";
+      } else {
+        const rawSentence = buildSentence({ forSpeech: false });
+        const formattedHtml = escapeHtml(rawSentence).replace(
+          /______/g,
+          '<span class="blank-slot">______</span>'
+        );
+        sentenceEnEl.innerHTML = formattedHtml;
+      }
+
+      // 檢查彩蛋匹配狀態與防呆提示
+      const matchedEgg = eggsList.length > 0
+        ? eggsList.find(egg =>
+            egg.WHO === currentHand.WHO?.id &&
+            egg.WHAT === currentHand.WHAT?.id &&
+            egg.HOW === currentHand.HOW?.id &&
+            egg.WHERE === currentHand.WHERE?.id &&
+            egg.WHEN === currentHand.WHEN?.id
+          )
+        : null;
+
+      const allFlipped = CATEGORIES.every(cat => flippedState[cat]);
+      const anyExcluded = CATEGORIES.some(cat => excludedState[cat]);
+      const eggBox = document.getElementById("eggBox");
+      const eggHintToast = document.getElementById("eggHintToast");
+
+      if (matchedEgg && allFlipped && !anyExcluded) {
+        // 五張全翻開且全數保留：正式觸發彩蛋
+        eggBox.classList.add("show");
+        document.getElementById("eggTitle").textContent = `🎉 觸發彩蛋 ${matchedEgg.id}！`;
+        document.getElementById("eggDesc").textContent = `${matchedEgg.highlight}（${matchedEgg.sentence}）`;
+        document.getElementById("eggImg").src = matchedEgg.img;
+        eggHintToast.hidden = true;
+      } else {
+        eggBox.classList.remove("show");
+        // 若此局其實是彩蛋組合，但有卡牌被排除，顯示可愛防呆提示
+        if (matchedEgg && anyExcluded) {
+          eggHintToast.hidden = false;
+        } else {
+          eggHintToast.hidden = true;
+        }
+      }
+    }
+
+    function renderCards() {
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = "";
+
+      CATEGORIES.forEach(cat => {
+        const card = currentHand[cat];
+        if (!card) return;
+
+        const slot = document.createElement("div");
+        slot.className = "card-slot";
+        slot.dataset.cat = cat;
+
+        const inner = document.createElement("div");
+        inner.className = "card-inner";
+        inner.addEventListener("click", () => flipCard(cat));
+
+        // 卡背
+        const backFace = document.createElement("div");
+        backFace.className = "card-face card-back";
+        const backImg = document.createElement("img");
+        backImg.src = CARD_BACK_IMAGES[cat];
+        backImg.alt = `${cat} 卡背`;
+        backImg.onerror = () => {
+          backFace.innerHTML = `
+            <div class="card-back-fallback" style="background:${CATEGORY_BACK_COLORS[cat] || "#FFF7D6"};">
+              <div>${cat}</div>
+              <div style="font-size:0.85rem; margin-top:6px; opacity:0.75;">點我翻面聽發音</div>
+            </div>
+          `;
+        };
+        backFace.appendChild(backImg);
+
+        // 卡面
+        const frontFace = document.createElement("div");
+        frontFace.className = "card-face card-front";
+        frontFace.dataset.cat = cat;
+
+        const topBar = document.createElement("div");
+        topBar.className = "card-top-bar";
+
+        const catTag = document.createElement("span");
+        catTag.className = "cat-tag";
+        catTag.textContent = cat;
+
+        const actionsWrap = document.createElement("div");
+        actionsWrap.className = "card-actions";
+
+        // 翻牌後的播音按鈕：唸出該張卡牌的英文內容
+        const speakBtn = document.createElement("button");
+        speakBtn.type = "button";
+        speakBtn.className = "mini-speak-btn";
+        speakBtn.textContent = "🔊 朗讀";
+        speakBtn.title = `朗讀卡牌內容：${card.en}`;
+        speakBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          speakText(card.en, { lang: "en-US", rate: 0.9, pitch: 1.08 });
+        });
+
+        // 語意小偵探：切換排除／復原按鈕
+        const excludeBtn = document.createElement("button");
+        excludeBtn.type = "button";
+        excludeBtn.className = "mini-exclude-btn";
+        excludeBtn.textContent = "👁️ 排除";
+        excludeBtn.title = "從句子中排除此不合理卡牌";
+        excludeBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          toggleExcludeCard(cat);
+        });
+
+        actionsWrap.appendChild(speakBtn);
+        actionsWrap.appendChild(excludeBtn);
+
+        topBar.appendChild(catTag);
+        topBar.appendChild(actionsWrap);
+
+        const artDiv = document.createElement("div");
+        artDiv.className = "card-art";
+        const artImg = document.createElement("img");
+        artImg.src = card.img;
+        artImg.alt = card.en;
+        artImg.onerror = () => {
+          artDiv.innerHTML = `<div style="padding:12px; font-size:0.85rem; opacity:0.7;">圖片準備中<br/>${card.id}</div>`;
+        };
+        artDiv.appendChild(artImg);
+
+        // 純英文卡牌內容（不顯示中文對照）
+        const captionDiv = document.createElement("div");
+        captionDiv.className = "card-caption";
+        captionDiv.innerHTML = `<div class="card-en">${card.en}</div>`;
+
+        frontFace.appendChild(topBar);
+        frontFace.appendChild(artDiv);
+        frontFace.appendChild(captionDiv);
+
+        inner.appendChild(backFace);
+        inner.appendChild(frontFace);
+        slot.appendChild(inner);
+        grid.appendChild(slot);
+      });
+    }
+
+    document.getElementById("drawBtn").addEventListener("click", drawHand);
+    document.getElementById("flipAllBtn").addEventListener("click", flipAllCards);
+
+    document.getElementById("speakSentenceBtn").addEventListener("click", () => {
+      const anyFlipped = CATEGORIES.some(cat => flippedState[cat]);
+      const allExcluded = CATEGORIES.every(cat => excludedState[cat]);
+      if (!anyFlipped || allExcluded) return;
+      const speechText = buildSentence({ forSpeech: true });
+      if (speechText) {
+        speakText(speechText, { lang: "en-US", rate: 0.92, pitch: 1.06 });
+      }
+    });
+
+    document.getElementById("whyTeaserBtn").addEventListener("click", () => {
+      const toast = document.getElementById("whyToast");
+      toast.hidden = false;
+      clearTimeout(whyToastTimer);
+      whyToastTimer = setTimeout(() => {
+        toast.hidden = true;
+      }, 2800);
+    });
+
+    (async function init() {
+      await loadDatabase();
+      drawHand();
+    })();
+  </script>
+</body>
+</html>
